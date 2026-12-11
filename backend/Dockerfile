@@ -17,8 +17,8 @@ COPY alembic ./alembic
 COPY alembic.ini ./alembic.ini
 
 RUN groupadd --system reconly && \
-    useradd --system --gid reconly --home-dir /home/reconly reconly && \
-    chown -R reconly:reconly /app
+    useradd --system --create-home --gid reconly --home-dir /home/reconly reconly && \
+    chown -R reconly:reconly /app /home/reconly
 USER reconly
 
 EXPOSE 8000

@@ -23,7 +23,7 @@ uv sync --dev
 uv run pytest
 ```
 
-The local test uses FastAPI's test client and does not need PostgreSQL.
+The local test checks the health handler directly and does not need PostgreSQL.
 
 ## Branch flow
 
