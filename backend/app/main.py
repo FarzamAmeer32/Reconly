@@ -4,12 +4,13 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.logging import configure_logging
 from app.db.session import get_db
+from app.api.router import api_router
 
 configure_logging()
 app = FastAPI(title="Reconly API", version="0.1.0")
+app.include_router(api_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["health"])
