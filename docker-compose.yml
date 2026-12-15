@@ -23,6 +23,7 @@ services:
     environment:
       RECONLY_DATABASE_URL: postgresql+psycopg://reconly:reconly@db:5432/reconly
       RECONLY_LOG_LEVEL: INFO
+      RECONLY_INVOICE_UPLOAD_DIR: /app/uploads/invoices
     ports:
       - "8000:8000"
     command:
@@ -37,6 +38,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - reconly-invoice-files:/app/uploads
 
 volumes:
   reconly-postgres-data:
+  reconly-invoice-files:

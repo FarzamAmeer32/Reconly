@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     jwt_secret_key: SecretStr = Field(min_length=32)
     jwt_algorithm: Literal["HS256"] = "HS256"
     access_token_expire_minutes: int = Field(default=30, ge=1, le=1440)
+    xai_api_key: SecretStr | None = None
+    xai_model: str = "grok-3-mini"
+    xai_timeout_seconds: int = Field(default=60, ge=5, le=300)
+    invoice_upload_dir: str = "uploads/invoices"
 
     model_config = SettingsConfigDict(
         env_prefix="RECONLY_",

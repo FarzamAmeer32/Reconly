@@ -1,5 +1,9 @@
 FROM python:3.12-slim
 
+# PyMuPDF calls Tesseract for scanned pages; English language data is needed for OCR.
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng && \
+    rm -rf /var/lib/apt/lists/*
+
 COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /uvx /bin/
 
 ENV UV_COMPILE_BYTECODE=1 \
