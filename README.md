@@ -43,6 +43,13 @@ Vendor and purchase order routes need a sign-in token. Each record belongs to th
 - Uploads are limited to 10 MB and 20 pages. If extraction cannot finish or required fields are unclear, the invoice stays available with `needs_review` status.
 - This route uses a normal synchronous function because PDF reading, OCR, and the xAI SDK are synchronous. FastAPI runs it in a worker thread. One upload uses one thread while it works, but its database connection is released before OCR and Grok start. The Grok call has a 60-second timeout. A future high-volume version can move extraction to a separate job queue.
 
+## Day 4 reconciliation
+
+- Add PO lines with `POST /api/v1/purchase-orders/{id}/items` and record received goods with `POST /api/v1/goods-receipts`.
+- Run `POST /api/v1/invoices/{id}/reconcile` to compare the invoice supplier and PO number, item codes or descriptions, quantities, prices, currencies, totals, and duplicate invoice numbers.
+- Read the latest saved result with `GET /api/v1/invoices/{id}/reconciliation`. Results include a match score and a list of issues for a person to review.
+- The comparison uses fixed Python rules and exact decimal amounts. Grok only reads the document; it does not make the financial calculations or approve payment.
+
 ## Branch flow
 
 - `main` stays empty until the finished project is ready.
