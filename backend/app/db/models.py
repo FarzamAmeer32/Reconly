@@ -77,6 +77,9 @@ class PurchaseOrder(Base):
     status: Mapped[str] = mapped_column(
         String(30), default="open", server_default="open", nullable=False
     )
+    currency: Mapped[str] = mapped_column(
+        String(3), default="USD", server_default="USD", nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -91,9 +94,16 @@ class Invoice(Base):
     owner_user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
+    vendor_id: Mapped[int | None] = mapped_column(
+        ForeignKey("vendors.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    purchase_order_id: Mapped[int | None] = mapped_column(
+        ForeignKey("purchase_orders.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     document_path: Mapped[str] = mapped_column(String(500), nullable=False)
     supplier_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     invoice_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    purchase_order_number: Mapped[str | None] = mapped_column(String(80), nullable=True)
     invoice_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     currency: Mapped[str | None] = mapped_column(String(3), nullable=True)
@@ -118,7 +128,94 @@ class InvoiceItem(Base):
     invoice_id: Mapped[int] = mapped_column(
         ForeignKey("invoices.id", ondelete="CASCADE"), index=True, nullable=False
     )
+    product_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
     description: Mapped[str] = mapped_column(String(500), nullable=False)
     quantity: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)
     unit_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     line_total: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+
+
+class PurchaseOrderItem(Base):
+    """One product or service ordered on a purchase order."""
+
+    __tablename__ = "purchase_order_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    purchase_order_id: Mapped[int] = mapped_column(
+        ForeignKey("purchase_orders.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    product_code: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    total_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+
+
+class GoodsReceipt(Base):
+    """A record of the goods the company says it received for a PO."""
+
+    __tablename__ = "goods_receipts"
+    __table_args__ = (
+        UniqueConstraint("owner_user_id", "receipt_number", name="uq_receipts_owner_number"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    purchase_order_id: Mapped[int] = mapped_column(
+        ForeignKey("purchase_orders.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    receipt_number: Mapped[str] = mapped_column(String(100), nullable=False)
+    received_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default="received", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class GoodsReceiptItem(Base):
+    """A product quantity recorded on a goods receipt."""
+
+    __tablename__ = "goods_receipt_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    goods_receipt_id: Mapped[int] = mapped_column(
+        ForeignKey("goods_receipts.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    product_code: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    received_quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+
+
+class ReconciliationResult(Base):
+    """A saved deterministic comparison for one invoice."""
+
+    __tablename__ = "reconciliation_results"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    invoice_id: Mapped[int] = mapped_column(
+        ForeignKey("invoices.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(30), nullable=False)
+    match_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ReconciliationIssue(Base):
+    """One discrepancy or missing detail found during reconciliation."""
+
+    __tablename__ = "reconciliation_issues"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    reconciliation_id: Mapped[int] = mapped_column(
+        ForeignKey("reconciliation_results.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    issue_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    severity: Mapped[str] = mapped_column(String(20), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    expected_value: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    actual_value: Mapped[str | None] = mapped_column(String(255), nullable=True)

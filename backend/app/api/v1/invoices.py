@@ -68,6 +68,7 @@ def upload_invoice(
 
         invoice.supplier_name = extracted.supplier_name
         invoice.invoice_number = extracted.invoice_number
+        invoice.purchase_order_number = extracted.purchase_order_number
         invoice.invoice_date = extracted.invoice_date
         invoice.due_date = extracted.due_date
         invoice.currency = extracted.currency.upper() if extracted.currency else None
@@ -83,6 +84,7 @@ def upload_invoice(
             [
                 InvoiceItem(
                     invoice_id=invoice.id,
+                    product_code=item.product_code,
                     description=item.description,
                     quantity=item.quantity,
                     unit_price=item.unit_price,
