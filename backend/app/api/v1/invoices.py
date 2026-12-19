@@ -14,7 +14,7 @@ from app.db.models import Invoice, InvoiceItem, User
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.schemas.invoice import InvoiceExtraction, InvoiceResponse
-from app.services.invoice_extraction import GrokInvoiceExtractor, InvoiceExtractor, read_pdf_text
+from app.services.invoice_extraction import GroqInvoiceExtractor, InvoiceExtractor, read_pdf_text
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 logger = logging.getLogger(__name__)
@@ -22,9 +22,9 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
 def get_invoice_extractor() -> Callable[[], InvoiceExtractor]:
-    """Return a provider factory so file checks happen before the Grok client is made."""
+    """Return a provider factory so file checks happen before the GroqCloud client is made."""
 
-    return GrokInvoiceExtractor
+    return GroqInvoiceExtractor
 
 
 @router.post("/upload", response_model=InvoiceResponse, status_code=status.HTTP_201_CREATED)
@@ -60,7 +60,7 @@ def upload_invoice(
         raise
 
     try:
-        # No database query happens here until OCR and Grok have finished, so the
+        # No database query happens here until OCR and GroqCloud have finished, so the
         # connection can be returned to the pool while those slower steps run.
         document_text = read_pdf_text(pdf_bytes)
         # Create the network client only after the upload has passed local PDF checks.

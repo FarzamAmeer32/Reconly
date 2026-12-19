@@ -11,7 +11,7 @@ from app.schemas.invoice import ExtractedInvoiceItem, InvoiceExtraction
 
 
 class FakeInvoiceExtractor:
-    """Return fixed values so tests do not call Grok or spend API credits."""
+    """Return fixed values so tests do not call GroqCloud or spend API credits."""
 
     def extract(self, document_text: str) -> InvoiceExtraction:
         assert "Invoice" in document_text
@@ -85,11 +85,11 @@ def test_upload_rejects_non_pdf(client) -> None:
     assert response.status_code == 415
 
 
-def test_upload_is_saved_for_manual_review_when_grok_key_is_missing(
+def test_upload_is_saved_for_manual_review_when_groq_key_is_missing(
     client, tmp_path, monkeypatch
 ) -> None:
     monkeypatch.setattr(settings, "invoice_upload_dir", str(tmp_path))
-    monkeypatch.setattr(settings, "xai_api_key", None)
+    monkeypatch.setattr(settings, "groq_api_key", None)
     headers = register_and_get_headers(client, "invoice-manual-review@example.com")
 
     response = client.post(

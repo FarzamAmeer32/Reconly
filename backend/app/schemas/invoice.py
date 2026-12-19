@@ -14,7 +14,7 @@ class ExtractedInvoiceItem(BaseModel):
 
 
 class InvoiceExtraction(BaseModel):
-    """Fields Grok may find; missing fields stay empty for a person to review."""
+    """Fields the model may find, with missing fields left for a person to review."""
 
     supplier_name: str | None = None
     invoice_number: str | None = None
