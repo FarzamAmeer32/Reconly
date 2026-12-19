@@ -49,7 +49,7 @@ Vendor and purchase order routes need a sign-in token. Each record belongs to th
 - Add PO lines with `POST /api/v1/purchase-orders/{id}/items` and record received goods with `POST /api/v1/goods-receipts`.
 - Run `POST /api/v1/invoices/{id}/reconcile` to compare the invoice supplier and PO number, item codes or descriptions, quantities, prices, currencies, totals, and duplicate invoice numbers.
 - Read the latest saved result with `GET /api/v1/invoices/{id}/reconciliation`. Results include a match score and a list of issues for a person to review.
-- The comparison uses fixed Python rules and exact decimal amounts. Grok only reads the document; it does not make the financial calculations or approve payment.
+- The comparison uses fixed Python rules and exact decimal amounts. The model reads the document. Python handles financial calculations, and people review the results.
 
 ## Branch flow
 
