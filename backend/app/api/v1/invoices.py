@@ -13,8 +13,9 @@ from app.core.config import settings
 from app.db.models import Invoice, InvoiceItem, User
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
-from app.schemas.invoice import InvoiceExtraction, InvoiceResponse
+from app.schemas.invoice import InvoiceResponse
 from app.services.invoice_extraction import GroqInvoiceExtractor, InvoiceExtractor, read_pdf_text
+from app.services.invoice_service import apply_extraction
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 logger = logging.getLogger(__name__)
@@ -64,35 +65,8 @@ def upload_invoice(
         # connection can be returned to the pool while those slower steps run.
         document_text = read_pdf_text(pdf_bytes)
         # Create the network client only after the upload has passed local PDF checks.
-        extracted: InvoiceExtraction = extractor_factory().extract(document_text)
-
-        invoice.supplier_name = extracted.supplier_name
-        invoice.invoice_number = extracted.invoice_number
-        invoice.purchase_order_number = extracted.purchase_order_number
-        invoice.invoice_date = extracted.invoice_date
-        invoice.due_date = extracted.due_date
-        invoice.currency = extracted.currency.upper() if extracted.currency else None
-        invoice.subtotal = extracted.subtotal
-        invoice.tax = extracted.tax
-        invoice.total = extracted.total
-        invoice.review_notes = "; ".join(extracted.review_notes) or None
-        has_required_fields = all(
-            [invoice.supplier_name, invoice.invoice_number, invoice.invoice_date, invoice.total]
-        )
-        invoice.status = "extracted" if has_required_fields and not extracted.review_notes else "needs_review"
-        db.add_all(
-            [
-                InvoiceItem(
-                    invoice_id=invoice.id,
-                    product_code=item.product_code,
-                    description=item.description,
-                    quantity=item.quantity,
-                    unit_price=item.unit_price,
-                    line_total=item.line_total,
-                )
-                for item in extracted.items
-            ]
-        )
+        extracted = extractor_factory().extract(document_text)
+        apply_extraction(db, invoice, extracted)
         db.commit()
     except Exception as exc:
         # Save a simple status after slow work fails; never leave the invoice stuck as processing.
