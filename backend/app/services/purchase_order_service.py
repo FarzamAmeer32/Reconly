@@ -47,7 +47,9 @@ def create_purchase_order(
     data: PurchaseOrderCreate,
 ) -> PurchaseOrder:
     _require_owned_vendor(db, owner_user_id, data.vendor_id)
-    order = PurchaseOrder(owner_user_id=owner_user_id, **data.model_dump())
+    values = data.model_dump()
+    values["currency"] = values["currency"].upper()
+    order = PurchaseOrder(owner_user_id=owner_user_id, **values)
     db.add(order)
     try:
         db.commit()

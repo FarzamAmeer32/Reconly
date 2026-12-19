@@ -13,6 +13,7 @@ class PurchaseOrderCreate(BaseModel):
     vendor_id: int = Field(gt=0)
     order_date: date
     status: PurchaseOrderStatus = "open"
+    currency: str = Field(default="USD", pattern=r"^[A-Za-z]{3}$")
 
     @field_validator("po_number")
     @classmethod
@@ -21,6 +22,11 @@ class PurchaseOrderCreate(BaseModel):
         if not value:
             raise ValueError("Purchase order number cannot be blank.")
         return value
+
+    @field_validator("currency")
+    @classmethod
+    def uppercase_currency(cls, value: str) -> str:
+        return value.upper()
 
 
 class PurchaseOrderUpdate(BaseModel):
@@ -54,6 +60,7 @@ class PurchaseOrderRead(BaseModel):
     vendor_id: int
     order_date: date
     status: PurchaseOrderStatus
+    currency: str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
