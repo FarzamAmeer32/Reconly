@@ -16,6 +16,8 @@ The first milestones set up the API, PostgreSQL, login, vendors, purchase orders
 
 Docker includes Tesseract and English OCR data for scanned PDFs. PostgreSQL data and uploaded PDFs are kept in separate named volumes. The credentials in Compose are for local development only; use private environment values for deployment.
 
+Compose prepares the upload volume for the API user before starting the backend. If you already have an upload volume, rebuild with `docker compose up --build` to apply the permission fix. Your saved files stay in the volume.
+
 ## Run the backend checks locally
 
 ```powershell
