@@ -20,8 +20,9 @@ COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./alembic.ini
 
-RUN groupadd --system reconly && \
-    useradd --system --create-home --gid reconly --home-dir /home/reconly reconly && \
+RUN groupadd --system --gid 10001 reconly && \
+    useradd --system --uid 10001 --create-home --gid reconly --home-dir /home/reconly reconly && \
+    mkdir -p /app/uploads/invoices && \
     chown -R reconly:reconly /app /home/reconly
 USER reconly
 

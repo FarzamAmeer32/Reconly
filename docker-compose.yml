@@ -1,4 +1,12 @@
 services:
+  uploads-init:
+    # Existing named volumes can be owned by root. Prepare them for the API user.
+    image: python:3.12-slim
+    user: "0:0"
+    command: ["sh", "-c", "mkdir -p /app/uploads/invoices && chown -R 10001:10001 /app/uploads"]
+    volumes:
+      - reconly-invoice-files:/app/uploads
+
   db:
     image: postgres:17-alpine
     environment:
@@ -38,6 +46,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      uploads-init:
+        condition: service_completed_successfully
     volumes:
       - reconly-invoice-files:/app/uploads
 
