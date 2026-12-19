@@ -1,4 +1,12 @@
 services:
+  uploads-init:
+    # Existing named volumes can be owned by root. Prepare them for the API user.
+    image: python:3.12-slim
+    user: "0:0"
+    command: ["sh", "-c", "mkdir -p /app/uploads/invoices && chown -R 10001:10001 /app/uploads"]
+    volumes:
+      - reconly-invoice-files:/app/uploads
+
   db:
     image: postgres:17-alpine
     environment:
@@ -23,6 +31,7 @@ services:
     environment:
       RECONLY_DATABASE_URL: postgresql+psycopg://reconly:reconly@db:5432/reconly
       RECONLY_LOG_LEVEL: INFO
+      RECONLY_INVOICE_UPLOAD_DIR: /app/uploads/invoices
     ports:
       - "8000:8000"
     command:
@@ -37,6 +46,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      uploads-init:
+        condition: service_completed_successfully
+    volumes:
+      - reconly-invoice-files:/app/uploads
 
 volumes:
   reconly-postgres-data:
+  reconly-invoice-files:
