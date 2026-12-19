@@ -53,6 +53,29 @@ Vendor and purchase order routes need a sign-in token. Each record belongs to th
 - Read the latest saved result with `GET /api/v1/invoices/{id}/reconciliation`. Results include a match score and a list of issues for a person to review.
 - The comparison uses fixed Python rules and exact decimal amounts. The model reads the document. Python handles financial calculations, and people review the results.
 
+## Day 5 invoice workflow
+
+The workflow uses LangGraph to move an invoice through these steps.
+
+1. Reuse the fields saved at upload. If no key fields were saved, try extraction again.
+2. Check required fields and line items.
+3. Compare the invoice, purchase order, and goods receipts using the Day 4 rules.
+4. Ask GroqCloud to explain issues when validation or matching finds a problem. The explanation is advice for the reviewer.
+5. Save the workflow in PostgreSQL with `awaiting_review` status. A signed-in owner can approve or reject it.
+
+Use these routes with a sign-in token.
+
+- `POST /api/v1/invoices/{id}/workflow` starts the workflow. An active run is returned if one already exists.
+- `GET /api/v1/invoices/{id}/workflow` shows the latest run.
+- `GET /api/v1/workflows/{id}` shows a specific run and its saved results.
+- `POST /api/v1/workflows/{id}/decision` saves a decision. For example, send `{"decision":"approved","comments":"Checked supporting records"}` or use `rejected`.
+
+GroqCloud receives issue details when investigation is needed. If it is unavailable, the run still waits for a person to review it. Approval records the decision and reviewer. It does not send a payment.
+
+The workflow runs in the API worker while the start request is open. OCR and GroqCloud calls can take time. The database connection is released during those calls. A run left in `running` for more than 15 minutes can be replaced by starting it again. Background jobs can be added later for higher traffic.
+
+After pulling the branch, apply the database migration from `backend` with `uv run alembic upgrade head`, or rebuild the Docker setup if your container starts migrations automatically.
+
 ## Branch flow
 
 - `main` stays empty until the finished project is ready.
